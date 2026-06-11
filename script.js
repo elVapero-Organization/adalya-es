@@ -125,7 +125,7 @@ yesBtn.addEventListener("click", () => {
 });
 
 noBtn.addEventListener("click", () => {
-  alert("DostÄ™p zabroniony. Strona tylko dla osÃ³b 18+");
+  alert("Acceso denegado. Página solo para mayores de 18 años.");
   window.close();
   window.location.href = "https://www.google.es";
 });
@@ -144,7 +144,7 @@ if (warn) {
 
 
 const city = document.getElementById("city");
-const cont = document.querySelectorAll(".foot-cont-three a");
+const cont = document.querySelectorAll(".foot-cont-three > span");
 city.addEventListener("click", toggleCont);
 function toggleCont() {
   city.classList.toggle("active");
