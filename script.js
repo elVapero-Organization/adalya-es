@@ -1,159 +1,70 @@
-﻿document.getElementById('hamburger').addEventListener('click', function() {
-    const menu = document.getElementById('mobile-menu');
-    const hamburger = document.getElementById('hamburger');
-    menu.classList.toggle('active');
-    hamburger.classList.toggle('active');
-    // Animate hamburger icon (optional simple transform)
+(function () {
+  var d = document, $ = function (s) { return d.querySelector(s); };
 
-});
+  // 18+
+  var modal = $("#ageModal"), yes = $("#yesBtn"), no = $("#noBtn");
+  if (!modal.hidden) { yes.focus(); d.body.style.overflow = "hidden"; }
+  yes.addEventListener("click", function () {
+    try { localStorage.setItem("ageConfirmed", "true"); } catch (_) {}
+    modal.hidden = true; d.body.style.overflow = "";
+  });
+  no.addEventListener("click", function () { location.href = "https://www.google.es"; });
+  modal.addEventListener("keydown", function (e) {
+    if (e.key === "Tab") { e.preventDefault(); (d.activeElement === yes ? no : yes).focus(); }
+  });
 
-// Hero slider
-(function() {
-    const slider = document.getElementById('hero-slider');
-    if (!slider) return;
+  // menú
+  var burger = $("#hamburger"), nav = $("#nav");
+  function menu(open) { nav.classList.toggle("active", open); burger.classList.toggle("active", open); burger.setAttribute("aria-expanded", open); }
+  burger.addEventListener("click", function () { menu(!nav.classList.contains("active")); });
+  nav.addEventListener("click", function (e) { if (e.target.closest("a")) menu(false); });
+  d.addEventListener("keydown", function (e) { if (e.key === "Escape") menu(false); });
 
-    const slidesWrap = slider.querySelector('.slides');
-    const slides = Array.from(slidesWrap.querySelectorAll('.slide'));
-    const prevBtn = slider.querySelector('.slider-btn.prev');
-    const nextBtn = slider.querySelector('.slider-btn.next');
-    const indicators = Array.from(document.querySelectorAll('#hero-indicators .indicator'));
-    let current = 0;
-    let interval = null;
-
-    function goTo(index) {
-        index = (index + slides.length) % slides.length;
-        slidesWrap.style.transform = `translateX(-${index * 100}%)`;
-        indicators.forEach((i, idx) => i.classList.toggle('active', idx === index));
-        current = index;
-    }
-
-    function next() { goTo(current + 1); }
-    function prev() { goTo(current - 1); }
-
-    nextBtn.addEventListener('click', function(e){ e.preventDefault(); next(); restart(); });
-    prevBtn.addEventListener('click', function(e){ e.preventDefault(); prev(); restart(); });
-
-    indicators.forEach((btn, idx) => {
-        btn.addEventListener('click', function(){ goTo(idx); restart(); });
-    });
-
-    function start() {
-        interval = setInterval(next, 3500);
-    }
-    function stop() {
-        clearInterval(interval);
-        interval = null;
-    }
-    function restart() { stop(); start(); }
-
-    // initialize
-    goTo(0);
-    start();
-})();
-
-// Filter tabs for marketplace
-(function(){
-    const tabs = Array.from(document.querySelectorAll('.filter-tab'));
-    const cards = Array.from(document.querySelectorAll('.nft-card'));
-    if (!tabs.length || !cards.length) return;
-
-    function setActive(tab){
-        tabs.forEach(t => t.classList.toggle('active', t === tab));
-    }
-
-    function applyFilter(filter){
-        if (filter === 'all') {
-            cards.forEach(c => c.classList.remove('hidden'));
-            return;
-        }
-        cards.forEach(c => {
-            const cat = (c.dataset.category || '').toLowerCase();
-            c.classList.toggle('hidden', cat !== filter);
-        });
-    }
-
-    tabs.forEach(tab => {
-        let f = tab.dataset.filter;
-        if (!f) {
-            f = tab.textContent.trim().toLowerCase().replace(/\s+/g,'-');
-            tab.dataset.filter = f;
-        }
-        tab.addEventListener('click', function(e){
-            e.preventDefault();
-            setActive(tab);
-            applyFilter(f);
-        });
-    });
-
-    // initialize: apply active tab filter on load
-    const active = tabs.find(t => t.classList.contains('active')) || tabs[0];
-    if (active) applyFilter(active.dataset.filter || 'all');
-})();
-
-  // Toggle descriptions show/hide additional cards
-  (function(){
-    const btn = document.getElementById('toggle-desc');
-    if (!btn) return;
-    const extra = Array.from(document.querySelectorAll('.descriptions .desc-card.hidden'));
-    let open = false;
-
-    btn.addEventListener('click', function(e){
-      e.preventDefault();
-      open = !open;
-      extra.forEach(el => el.classList.toggle('hidden', !open));
-      btn.textContent = open ? 'Ver menos' : 'Ver más';
-    });
-  })();
-
-
-// Age verification modal
-const ageModal = document.getElementById("ageModal");
-const yesBtn = document.getElementById("yesBtn");
-const noBtn = document.getElementById("noBtn");
-
-window.addEventListener("load", () => {
-  if (localStorage.getItem("ageConfirmed") != "true") {
-    ageModal.style.display = "flex";
-  } else {
-    ageModal.style.display = "none";
+  // portada
+  var slider = $("#hero-slider");
+  if (slider) {
+    var wrap = slider.querySelector(".slides"), slides = [].slice.call(wrap.children), dots = [].slice.call(slider.querySelectorAll(".indicator"));
+    var cur = 0, timer = null, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var go = function (i) {
+      cur = (i + slides.length) % slides.length;
+      wrap.style.transform = "translateX(-" + cur * 100 + "%)";
+      slides.forEach(function (s, k) { s.inert = k !== cur; if (k === cur) s.removeAttribute("aria-hidden"); else s.setAttribute("aria-hidden", "true"); });
+      dots.forEach(function (b, k) { b.classList.toggle("active", k === cur); });
+    };
+    var stop = function () { clearInterval(timer); timer = null; };
+    var play = function () { stop(); if (!still) timer = setInterval(function () { go(cur + 1); }, 5000); };
+    slider.querySelector(".prev").addEventListener("click", function () { go(cur - 1); });
+    slider.querySelector(".next").addEventListener("click", function () { go(cur + 1); });
+    dots.forEach(function (b, i) { b.addEventListener("click", function () { go(i); }); });
+    slider.addEventListener("mouseenter", stop); slider.addEventListener("mouseleave", play);
+    slider.addEventListener("focusin", stop); slider.addEventListener("focusout", play);
+    var x = null;
+    slider.addEventListener("touchstart", function (e) { x = e.touches[0].clientX; stop(); }, { passive: true });
+    slider.addEventListener("touchend", function (e) { var m = e.changedTouches[0].clientX - x; if (Math.abs(m) > 40) go(cur + (m < 0 ? 1 : -1)); play(); });
+    play();
   }
-});
 
-yesBtn.addEventListener("click", () => {
-  localStorage.setItem("ageConfirmed", "true");
-  ageModal.style.display = "none";
-});
-
-noBtn.addEventListener("click", () => {
-  alert("Acceso denegado. Página solo para mayores de 18 años.");
-  window.close();
-  window.location.href = "https://www.google.es";
-});
-
-// Hide the top warning when the page is scrolled
-const warn = document.querySelector(".warn");
-if (warn) {
-  window.addEventListener("scroll", () => {
-    if (window.scrollY > 10) {
-      warn.style.display = "none";
-    } else {
-      warn.style.display = "";
+  // filtros
+  d.querySelectorAll("[data-filter-for]").forEach(function (bar) {
+    var items = [].slice.call(d.querySelectorAll(bar.dataset.filterFor + " > [data-cat]")), tabs = [].slice.call(bar.children);
+    function set(tab) {
+      tabs.forEach(function (t) { t.classList.toggle("active", t === tab); t.setAttribute("aria-pressed", t === tab); });
+      items.forEach(function (i) { i.hidden = !!tab.dataset.f && i.dataset.cat.split(" ").indexOf(tab.dataset.f) < 0; });
     }
+    tabs.forEach(function (t) { t.addEventListener("click", function () { set(t); }); });
+    set(tabs[0]); bar.hidden = false;
   });
-}
 
-
-const city = document.getElementById("city");
-const cont = document.querySelectorAll(".foot-cont-three > span");
-city.addEventListener("click", toggleCont);
-function toggleCont() {
-  city.classList.toggle("active");
-  Array.from(cont).forEach((el) => {
-    el.style.display = el.style.display === "block" ? "none" : "block";
-  });
-}
-
-const yearSpan = document.querySelector('#year');
-if (yearSpan) {
-    yearSpan.innerText = new Date().getFullYear();
-}
+  // fotos de la ficha
+  var box = $(".prod-img");
+  if (box) {
+    var big = box.querySelector("img"), alts = JSON.parse(box.dataset.alts);
+    box.querySelectorAll(".thumbs button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var p = "/images/web/" + box.dataset.id + "-" + b.dataset.n;
+        big.srcset = p + "-400.webp 400w, " + p + "-720.webp 720w"; big.src = p + "-720.webp"; big.alt = alts[b.dataset.n - 1];
+        box.querySelectorAll(".thumbs button").forEach(function (o) { o.classList.toggle("active", o === b); });
+      });
+    });
+  }
+})();
